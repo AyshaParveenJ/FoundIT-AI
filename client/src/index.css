@@ -1,0 +1,22 @@
+
+@import "tailwindcss";
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: Inter, Arial, sans-serif;
+  background: #F7F8FC;
+  color: #17152B;
+}
+
+button, input, textarea, select {
+  font: inherit;
+}
