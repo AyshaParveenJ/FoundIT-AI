@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Package, Upload, MapPin, Calendar, FileText } from 'lucide-react'
 import toast from 'react-hot-toast'
-
+import axios from 'axios'
 export default function ReportItem() {
   const [formData, setFormData] = useState({
     type: 'Lost',
@@ -20,18 +20,29 @@ export default function ReportItem() {
     })
   }
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
+  const handleSubmit = async (e) => {
+  e.preventDefault()
 
-    const { name, category, description, location, date } = formData
+  const { name, category, description, location, date } = formData
 
-    if (!name.trim() || !category || !description.trim() || !location.trim() || !date) {
-      toast.error('Please fill in all required fields.')
-      return
-    }
+  if (
+    !name.trim() ||
+    !category ||
+    !description.trim() ||
+    !location.trim() ||
+    !date
+  ) {
+    toast.error('Please fill in all required fields.')
+    return
+  }
 
-    console.log('Reported Item:', formData)
-    toast.success('Item report submitted successfully!')
+  try {
+    const response = await axios.post(
+      'http://localhost:5000/api/items',
+      formData
+    )
+
+    toast.success(response.data.message)
 
     setFormData({
       type: 'Lost',
@@ -41,7 +52,12 @@ export default function ReportItem() {
       location: '',
       date: '',
     })
+  } catch (error) {
+    toast.error(
+      error.response?.data?.message || 'Failed to submit item. Please try again.'
+    )
   }
+}
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">

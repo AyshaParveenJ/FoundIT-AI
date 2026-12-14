@@ -4,6 +4,8 @@ import DashboardLayout from './layouts/DashboardLayout'
 import Dashboard from './pages/Dashboard'
 import Explore from './pages/Explore'
 import ReportItem from './pages/ReportItem'
+import MyReports from './pages/MyReports'
+
 function App() {
   return (
     <Routes>
@@ -16,8 +18,12 @@ function App() {
       } />
 
       <Route path="/report" element={
-  <DashboardLayout><ReportItem /></DashboardLayout>
-} />
+        <DashboardLayout><ReportItem /></DashboardLayout>
+      } />
+
+      <Route path="/my-reports" element={
+        <DashboardLayout><MyReports /></DashboardLayout>
+      } />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
