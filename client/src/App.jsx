@@ -3,7 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import DashboardLayout from './layouts/DashboardLayout'
 import Dashboard from './pages/Dashboard'
 import Explore from './pages/Explore'
-
+import ReportItem from './pages/ReportItem'
 function App() {
   return (
     <Routes>
@@ -14,6 +14,10 @@ function App() {
       <Route path="/explore" element={
         <DashboardLayout><Explore /></DashboardLayout>
       } />
+
+      <Route path="/report" element={
+  <DashboardLayout><ReportItem /></DashboardLayout>
+} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
