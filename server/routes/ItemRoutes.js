@@ -1,0 +1,238 @@
+
+const express = require('express')
+const router = express.Router()
+const Item = require('../models/Item')
+
+// GET: Fetch all items
+router.get('/', async (req, res) => {
+  try {
+    const items = await Item.find().sort({ createdAt: -1 })
+
+    res.status(200).json({
+      success: true,
+      count: items.length,
+      items,
+    })
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch items.',
+      error: error.message,
+    })
+  }
+})
+
+// POST: Create a new item
+router.post('/', async (req, res) => {
+  try {
+    const { type, name, category, description, location, date } = req.body
+
+    if (
+      !['Lost', 'Found'].includes(type) ||
+      !name?.trim() ||
+      !category?.trim() ||
+      !description?.trim() ||
+      !location?.trim() ||
+      !date ||
+      isNaN(Date.parse(date))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide all required and valid fields.',
+      })
+    }
+
+    const newItem = await Item.create({
+      type,
+      name,
+      category,
+      description,
+      location,
+      date,
+    })
+
+    res.status(201).json({
+      success: true,
+      message: 'Item reported successfully!',
+      item: newItem,
+    })
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to create item.',
+      error: error.message,
+    })
+  }
+})
+
+// GET: Smart matches
+router.get('/matches', async (req, res) => {
+  try {
+    const items = await Item.find({ status: 'Open' })
+
+    const lostItems = items.filter(item => item.type === 'Lost')
+    const foundItems = items.filter(item => item.type === 'Found')
+
+    const matches = []
+
+    for (const lost of lostItems) {
+      for (const found of foundItems) {
+        let score = 0
+
+        if (
+          lost.category.trim().toLowerCase() ===
+          found.category.trim().toLowerCase()
+        ) {
+          score += 30
+        }
+
+        if (
+          lost.location.trim().toLowerCase() ===
+          found.location.trim().toLowerCase()
+        ) {
+          score += 30
+        }
+
+        const daysDifference = Math.abs(
+          new Date(lost.date) - new Date(found.date)
+        ) / (1000 * 60 * 60 * 24)
+
+        if (daysDifference <= 1) {
+          score += 20
+        } else if (daysDifference <= 7) {
+          score += 10
+        }
+
+        const lostWords = lost.description.toLowerCase()
+          .split(/\W+/)
+          .filter(word => word.length > 3)
+
+        const foundWords = new Set(
+          found.description.toLowerCase()
+            .split(/\W+/)
+            .filter(word => word.length > 3)
+        )
+
+        const commonWords = new Set(
+          lostWords.filter(word => foundWords.has(word))
+        )
+
+        const keywordScore = lostWords.length
+          ? (commonWords.size / new Set(lostWords).size) * 20
+          : 0
+
+        score += keywordScore
+
+        if (score >= 30) {
+          matches.push({
+            lostItem: lost,
+            foundItem: found,
+            score: Math.round(score),
+          })
+        }
+      }
+    }
+
+    matches.sort((a, b) => b.score - a.score)
+
+    res.status(200).json({
+      success: true,
+      count: matches.length,
+      matches,
+    })
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to find matches.',
+      error: error.message,
+    })
+  }
+})
+
+// GET: Dashboard statistics
+router.get('/stats', async (req, res) => {
+  try {
+    const [totalItems, lostItems, foundItems, returnedItems] =
+      await Promise.all([
+        Item.countDocuments(),
+        Item.countDocuments({ type: 'Lost' }),
+        Item.countDocuments({ type: 'Found' }),
+        Item.countDocuments({ status: 'Returned' }),
+      ])
+
+    res.status(200).json({
+      success: true,
+      stats: {
+        totalItems,
+        lostItems,
+        foundItems,
+        returnedItems,
+      },
+    })
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch dashboard statistics.',
+      error: error.message,
+    })
+  }
+})
+
+// GET: Weekly activity statistics
+router.get('/weekly-stats', async (req, res) => {
+  try {
+    const startOfWeek = new Date()
+    startOfWeek.setHours(0, 0, 0, 0)
+    startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay())
+
+    const weeklyStats = await Item.aggregate([
+      {
+        $match: {
+          createdAt: { $gte: startOfWeek },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            day: { $dayOfWeek: '$createdAt' },
+            type: '$type',
+          },
+          count: { $sum: 1 },
+        },
+      },
+    ])
+
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+    const activity = days.map((day, index) => {
+      const dayNumber = index + 1
+
+      const lost = weeklyStats.find(
+        item => item._id.day === dayNumber && item._id.type === 'Lost'
+      )
+
+      const found = weeklyStats.find(
+        item => item._id.day === dayNumber && item._id.type === 'Found'
+      )
+
+      return {
+        day,
+        lost: lost?.count || 0,
+        found: found?.count || 0,
+      }
+    })
+
+    res.status(200).json({
+      success: true,
+      activity,
+    })
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch weekly activity.',
+      error: error.message,
+    })
+  }
+})
+
+module.exports = router
