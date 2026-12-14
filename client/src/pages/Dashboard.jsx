@@ -1,4 +1,6 @@
 
+import { useEffect, useState } from 'react'
+import axios from 'axios'
 import {
   Package,
   Search,
@@ -27,72 +29,100 @@ import { Link } from 'react-router-dom'
 const stats = [
   {
     title: 'Total Lost Items',
-    value: '128',
-    change: '+12%',
+    key: 'lostItems',
+    change: '',
     icon: Search,
     color: 'bg-orange-100 text-orange-600',
   },
   {
     title: 'Found Items',
-    value: '96',
-    change: '+8%',
+    key: 'foundItems',
+    change: '',
     icon: Package,
     color: 'bg-blue-100 text-blue-600',
   },
   {
     title: 'Smart Matches',
-    value: '42',
-    change: '+18%',
+    key: 'matchCount',
+    change: '',
     icon: Sparkles,
     color: 'bg-violet-100 text-violet-600',
   },
   {
     title: 'Items Returned',
-    value: '35',
-    change: '+10%',
+    key: 'returnedItems',
+    change: '',
     icon: CheckCircle,
     color: 'bg-green-100 text-green-600',
   },
 ]
 
-const activityData = [
-  { day: 'Mon', lost: 12, found: 8 },
-  { day: 'Tue', lost: 18, found: 14 },
-  { day: 'Wed', lost: 10, found: 16 },
-  { day: 'Thu', lost: 22, found: 18 },
-  { day: 'Fri', lost: 16, found: 12 },
-  { day: 'Sat', lost: 25, found: 20 },
-  { day: 'Sun', lost: 19, found: 24 },
-]
-
-const recentItems = [
-  {
-    name: 'Black Leather Wallet',
-    category: 'Accessories',
-    location: 'Library, Block A',
-    date: 'Dec 13, 2026',
-    type: 'Lost',
-    color: 'bg-orange-100 text-orange-600',
-  },
-  {
-    name: 'Wireless Earbuds',
-    category: 'Electronics',
-    location: 'College Canteen',
-    date: 'Dec 12, 2026',
-    type: 'Found',
-    color: 'bg-blue-100 text-blue-600',
-  },
-  {
-    name: 'Blue Water Bottle',
-    category: 'Personal Items',
-    location: 'Sports Ground',
-    date: 'Dec 11, 2026',
-    type: 'Lost',
-    color: 'bg-orange-100 text-orange-600',
-  },
-]
-
 export default function Dashboard() {
+  const [dashboardStats, setDashboardStats] = useState({
+    lostItems: 0,
+    foundItems: 0,
+    returnedItems: 0,
+    matchCount: 0,
+  })
+
+  const [recentItems, setRecentItems] = useState([])
+  const [activityData, setActivityData] = useState([])
+
+  // Fetch recent reports
+  useEffect(() => {
+    const fetchRecentItems = async () => {
+      try {
+        const response = await axios.get(
+          'http://localhost:5000/api/items'
+        )
+
+        setRecentItems(response.data.items.slice(0, 3))
+      } catch (error) {
+        console.error('Failed to fetch recent reports:', error)
+      }
+    }
+
+    fetchRecentItems()
+  }, [])
+
+  // Fetch dashboard statistics
+  useEffect(() => {
+    const fetchDashboardStats = async () => {
+      try {
+        const [statsResponse, matchesResponse] = await Promise.all([
+          axios.get('http://localhost:5000/api/items/stats'),
+          axios.get('http://localhost:5000/api/items/matches'),
+        ])
+
+        setDashboardStats({
+          ...statsResponse.data.stats,
+          matchCount: matchesResponse.data.count,
+        })
+      } catch (error) {
+        console.error('Failed to fetch dashboard statistics:', error)
+      }
+    }
+
+    fetchDashboardStats()
+  }, [])
+
+  // Fetch weekly activity
+  useEffect(() => {
+    const fetchWeeklyActivity = async () => {
+      try {
+        const response = await axios.get(
+          'http://localhost:5000/api/items/weekly-stats'
+        )
+
+        setActivityData(response.data.activity)
+      } catch (error) {
+        console.error('Failed to fetch weekly activity:', error)
+      }
+    }
+
+    fetchWeeklyActivity()
+  }, [])
+
   return (
     <div className="space-y-8">
 
@@ -133,16 +163,11 @@ export default function Dashboard() {
                 <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${stat.color}`}>
                   <Icon size={23} />
                 </div>
-
-                <span className="flex items-center gap-1 text-xs font-semibold text-green-600">
-                  <ArrowUpRight size={15} />
-                  {stat.change}
-                </span>
               </div>
 
               <p className="text-sm text-gray-500">{stat.title}</p>
               <h2 className="text-3xl font-bold text-[#17152B] mt-2">
-                {stat.value}
+                {dashboardStats[stat.key] ?? 0}
               </h2>
             </div>
           )
@@ -209,7 +234,9 @@ export default function Dashboard() {
             </div>
 
             <p className="text-sm text-violet-200">Smart Matching</p>
-            <h2 className="text-4xl font-bold mt-3">42</h2>
+            <h2 className="text-4xl font-bold mt-3">
+              {dashboardStats.matchCount}
+            </h2>
             <p className="text-sm text-violet-200 mt-2">
               Potential matches identified
             </p>
@@ -254,11 +281,15 @@ export default function Dashboard() {
         <div className="divide-y divide-gray-100">
           {recentItems.map((item) => (
             <div
-              key={item.name}
+              key={item._id}
               className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-gray-50 transition"
             >
               <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${item.color}`}>
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                  item.type === 'Lost'
+                    ? 'bg-orange-100 text-orange-600'
+                    : 'bg-blue-100 text-blue-600'
+                }`}>
                   <Package size={22} />
                 </div>
 
@@ -282,7 +313,7 @@ export default function Dashboard() {
                 </span>
 
                 <span className="text-xs text-gray-400">
-                  {item.date}
+                  {new Date(item.date).toLocaleDateString('en-IN')}
                 </span>
               </div>
             </div>
