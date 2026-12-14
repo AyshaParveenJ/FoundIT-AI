@@ -5,7 +5,7 @@ import Dashboard from './pages/Dashboard'
 import Explore from './pages/Explore'
 import ReportItem from './pages/ReportItem'
 import MyReports from './pages/MyReports'
-
+import SmartMatches from './pages/SmartMatches'
 function App() {
   return (
     <Routes>
@@ -24,6 +24,9 @@ function App() {
       <Route path="/my-reports" element={
         <DashboardLayout><MyReports /></DashboardLayout>
       } />
+      <Route path="/matches" element={
+  <DashboardLayout><SmartMatches /></DashboardLayout>
+} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
