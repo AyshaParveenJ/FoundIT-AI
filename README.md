@@ -149,6 +149,18 @@ The activities below describe the changes and how I checked the results.
 - **Outcome:** The endpoint returned one potential match with a
   score of 100.
 
+### 3. Add automated API tests
+
+- **Code0 task:** Add automated tests for report validation,
+  successful submissions, dashboard statistics and match ranking
+  using Node.js's built-in test runner and mocked model methods.
+- **Verification:** I independently ran `npm --prefix server test`
+  and confirmed that all four tests passed with zero failures.
+- **Outcome:** Added repeatable API tests without connecting to
+  MongoDB or modifying stored records.
+- **Limitation:** These tests use mocked data and do not verify
+  live MongoDB integration.
+
 ## Author
 
 Aysha Parveen J.
