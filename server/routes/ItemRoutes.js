@@ -66,6 +66,7 @@ router.post('/', async (req, res) => {
 })
 
 // GET: Smart matches
+// GET: Smart matches
 router.get('/matches', async (req, res) => {
   try {
     const items = await Item.find({ status: 'Open' })
@@ -75,55 +76,70 @@ router.get('/matches', async (req, res) => {
 
     const matches = []
 
+    const getWords = (value) =>
+      new Set(
+        value.toLowerCase()
+          .split(/\W+/)
+          .filter(word => word.length > 0)
+      )
+
+    const similarity = (first, second) => {
+      const firstWords = getWords(first)
+      const secondWords = getWords(second)
+
+      const common = [...firstWords].filter(
+        word => secondWords.has(word)
+      ).length
+
+      const total = new Set([
+        ...firstWords,
+        ...secondWords,
+      ]).size
+
+      return total ? common / total : 0
+    }
+
     for (const lost of lostItems) {
       for (const found of foundItems) {
         let score = 0
 
+        // Item name similarity: 30 points
+        score += similarity(lost.name, found.name) * 30
+
+        // Category: 20 points
         if (
           lost.category.trim().toLowerCase() ===
           found.category.trim().toLowerCase()
         ) {
-          score += 30
+          score += 20
         }
 
+        // Location: 20 points
         if (
           lost.location.trim().toLowerCase() ===
           found.location.trim().toLowerCase()
         ) {
-          score += 30
+          score += 20
         }
 
+        // Date: 10 points
         const daysDifference = Math.abs(
           new Date(lost.date) - new Date(found.date)
         ) / (1000 * 60 * 60 * 24)
 
         if (daysDifference <= 1) {
-          score += 20
-        } else if (daysDifference <= 7) {
           score += 10
+        } else if (daysDifference <= 7) {
+          score += 5
         }
 
-        const lostWords = lost.description.toLowerCase()
-          .split(/\W+/)
-          .filter(word => word.length > 3)
+        // Description similarity: 20 points
+        score += similarity(
+          lost.description,
+          found.description
+        ) * 20
 
-        const foundWords = new Set(
-          found.description.toLowerCase()
-            .split(/\W+/)
-            .filter(word => word.length > 3)
-        )
-
-        const commonWords = new Set(
-          lostWords.filter(word => foundWords.has(word))
-        )
-
-        const keywordScore = lostWords.length
-          ? (commonWords.size / new Set(lostWords).size) * 20
-          : 0
-
-        score += keywordScore
-
-        if (score >= 30) {
+        if (score >= 50) {
           matches.push({
             lostItem: lost,
             foundItem: found,
@@ -148,7 +164,6 @@ router.get('/matches', async (req, res) => {
     })
   }
 })
-
 // GET: Dashboard statistics
 router.get('/stats', async (req, res) => {
   try {
