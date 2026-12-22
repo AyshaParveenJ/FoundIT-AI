@@ -1,4 +1,4 @@
-
+import { Toaster } from 'react-hot-toast'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import DashboardLayout from './layouts/DashboardLayout'
 import Dashboard from './pages/Dashboard'
@@ -8,6 +8,8 @@ import MyReports from './pages/MyReports'
 import SmartMatches from './pages/SmartMatches'
 function App() {
   return (
+    <>
+    <Toaster position="top-right" />
     <Routes>
       <Route path="/" element={
         <DashboardLayout><Dashboard /></DashboardLayout>
@@ -30,6 +32,7 @@ function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }
 
