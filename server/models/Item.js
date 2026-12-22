@@ -15,7 +15,17 @@ const itemSchema = new mongoose.Schema(
     },
     category: {
       type: String,
+      enum: [
+        'Electronics',
+        'Accessories',
+        'Bags',
+        'Documents',
+        'Clothing',
+        'Personal Items',
+        'Others',
+      ],
       required: true,
+      trim: true,
     },
     description: {
       type: String,

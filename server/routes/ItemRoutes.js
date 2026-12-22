@@ -25,16 +25,45 @@ router.get('/', async (req, res) => {
 // POST: Create a new item
 router.post('/', async (req, res) => {
   try {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide all required and valid fields.',
+      })
+    }
+
     const { type, name, category, description, location, date } = req.body
+    const validCategories = [
+      'Electronics',
+      'Accessories',
+      'Bags',
+      'Documents',
+      'Clothing',
+      'Personal Items',
+      'Others',
+    ]
+    const normalizedCategory =
+      typeof category === 'string' ? category.trim() : ''
+    const parsedDate =
+      typeof date === 'string' ? new Date(`${date}T00:00:00.000Z`) : null
+    const validDate =
+      typeof date === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+      !Number.isNaN(parsedDate.getTime()) &&
+      parsedDate.toISOString().slice(0, 10) === date &&
+      date <= new Date().toISOString().slice(0, 10)
 
     if (
+      typeof type !== 'string' ||
       !['Lost', 'Found'].includes(type) ||
-      !name?.trim() ||
-      !category?.trim() ||
-      !description?.trim() ||
-      !location?.trim() ||
-      !date ||
-      isNaN(Date.parse(date))
+      typeof name !== 'string' ||
+      !name.trim() ||
+      !validCategories.includes(normalizedCategory) ||
+      typeof description !== 'string' ||
+      !description.trim() ||
+      typeof location !== 'string' ||
+      !location.trim() ||
+      !validDate
     ) {
       return res.status(400).json({
         success: false,
@@ -45,7 +74,7 @@ router.post('/', async (req, res) => {
     const newItem = await Item.create({
       type,
       name,
-      category,
+      category: normalizedCategory,
       description,
       location,
       date,
@@ -57,9 +86,13 @@ router.post('/', async (req, res) => {
       item: newItem,
     })
   } catch (error) {
-    res.status(500).json({
+    const isValidationError =
+      error.name === 'ValidationError' || error.name === 'CastError'
+    res.status(isValidationError ? 400 : 500).json({
       success: false,
-      message: 'Failed to create item.',
+      message: isValidationError
+        ? 'Please provide all required and valid fields.'
+        : 'Failed to create item.',
       error: error.message,
     })
   }
