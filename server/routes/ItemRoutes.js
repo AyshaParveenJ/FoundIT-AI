@@ -136,8 +136,8 @@ router.get('/matches', async (req, res) => {
       for (const found of foundItems) {
         let score = 0
 
-        // Item name similarity: 30 points
-        score += similarity(lost.name, found.name) * 30
+        // Item name similarity: 40 points
+        score += similarity(lost.name, found.name) * 40
 
         // Category: 20 points
         if (
@@ -155,22 +155,16 @@ router.get('/matches', async (req, res) => {
           score += 20
         }
 
-        // Date: 10 points
+        // Date proximity: 20 points
         const daysDifference = Math.abs(
           new Date(lost.date) - new Date(found.date)
         ) / (1000 * 60 * 60 * 24)
 
         if (daysDifference <= 1) {
-          score += 10
+          score += 20
         } else if (daysDifference <= 7) {
-          score += 5
+          score += 10
         }
-
-        // Description similarity: 20 points
-        score += similarity(
-          lost.description,
-          found.description
-        ) * 20
 
         if (score >= 50) {
           matches.push({
