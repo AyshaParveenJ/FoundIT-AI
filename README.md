@@ -89,6 +89,12 @@ Open the local URL displayed in the terminal.
 | GET | /api/items/stats | Retrieve dashboard statistics |
 | GET | /api/items/matches | Retrieve potential matches |
 
+## Screenshots
+
+### Dashboard
+
+![FoundIT AI dashboard](screenshots/dashboard.png)
+
 ## Testing
 
 ### Manual testing
@@ -104,8 +110,6 @@ Open the local URL displayed in the terminal.
 | Invalid category submission | HTTP 400 |
 | Non-string name submission | HTTP 400 |
 | Valid report submission | HTTP 201; item saved |
-
-### Validation testing
 
 ### Validation testing
 
