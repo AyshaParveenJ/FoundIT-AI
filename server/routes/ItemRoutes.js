@@ -166,7 +166,10 @@ router.get('/matches', async (req, res) => {
           score += 10
         }
 
-        if (score >= 50) {
+       if (
+  score >= 50 &&
+  similarity(lost.name, found.name) >= 0.5
+) {
           matches.push({
             lostItem: lost,
             foundItem: found,
