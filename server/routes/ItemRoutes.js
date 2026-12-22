@@ -234,5 +234,41 @@ router.get('/weekly-stats', async (req, res) => {
     })
   }
 })
+// PATCH: Update an item's status
+router.patch('/:id/status', async (req, res) => {
+  try {
+    const { status } = req.body
 
+    if (!['Open', 'Matched', 'Returned'].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Status must be Open, Matched, or Returned.',
+      })
+    }
+
+    const item = await Item.findByIdAndUpdate(
+      req.params.id,
+      { status },
+      { new: true, runValidators: true }
+    )
+
+    if (!item) {
+      return res.status(404).json({
+        success: false,
+        message: 'Item not found.',
+      })
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Item status updated successfully!',
+      item,
+    })
+  } catch (error) {
+    res.status(error.name === 'CastError' ? 400 : 500).json({
+      success: false,
+      message: 'Failed to update item status.',
+    })
+  }
+})
 module.exports = router

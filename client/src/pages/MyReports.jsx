@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { MapPin, Calendar, Package } from 'lucide-react'
@@ -7,6 +6,7 @@ import toast from 'react-hot-toast'
 export default function MyReports() {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
+  const [updatingId, setUpdatingId] = useState(null)
 
   useEffect(() => {
     const fetchReports = async () => {
@@ -22,6 +22,29 @@ export default function MyReports() {
 
     fetchReports()
   }, [])
+
+  const updateStatus = async (id, status) => {
+    setUpdatingId(id)
+
+    try {
+      const response = await axios.patch(
+        `http://localhost:5000/api/items/${id}/status`,
+        { status }
+      )
+
+      setItems((previousItems) =>
+        previousItems.map((item) =>
+          item._id === id ? response.data.item : item
+        )
+      )
+
+      toast.success('Status updated successfully!')
+    } catch (error) {
+      toast.error('Failed to update status.')
+    } finally {
+      setUpdatingId(null)
+    }
+  }
 
   if (loading) {
     return <p className="text-gray-500">Loading reports...</p>
@@ -90,6 +113,28 @@ export default function MyReports() {
                   <Calendar size={16} />
                   {new Date(item.date).toLocaleDateString()}
                 </p>
+              </div>
+
+              <div className="mt-5 border-t border-gray-100 pt-4">
+                <label
+                  htmlFor={`status-${item._id}`}
+                  className="mb-2 block text-sm font-medium text-gray-600"
+                >
+                  Update Status
+                </label>
+                <select
+                  id={`status-${item._id}`}
+                  value={item.status}
+                  disabled={updatingId !== null}
+                  onChange={(event) =>
+                    updateStatus(item._id, event.target.value)
+                  }
+                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-[#17152B] disabled:opacity-60"
+                >
+                  <option value="Open">Open</option>
+                  <option value="Matched">Matched</option>
+                  <option value="Returned">Returned</option>
+                </select>
               </div>
             </div>
           ))}
